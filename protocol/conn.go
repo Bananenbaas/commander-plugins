@@ -19,7 +19,7 @@ type Conn struct {
 	r       *bufio.Reader
 	readErr error
 
-	mu       sync.Mutex
+	writeMu  sync.Mutex
 	w        io.Writer
 	writeErr error
 	logTimes [maxLogs]time.Time
@@ -27,8 +27,10 @@ type Conn struct {
 	dropped  int
 }
 
+type readerWithoutBuffer struct{ io.Reader }
+
 func New(r io.Reader, w io.Writer) *Conn {
-	return &Conn{r: bufio.NewReaderSize(struct{ io.Reader }{r}, MaxLine), w: w}
+	return &Conn{r: bufio.NewReaderSize(readerWithoutBuffer{r}, MaxLine), w: w}
 }
 
 func (c *Conn) Next() (Message, error) {
@@ -49,10 +51,7 @@ func (c *Conn) readLine() ([]byte, error) {
 	}
 	line, err := c.r.ReadSlice('\n')
 	if err == bufio.ErrBufferFull {
-		for err == bufio.ErrBufferFull {
-			_, err = c.r.ReadSlice('\n')
-		}
-		c.readErr = err
+		c.readErr = c.skipRestOfLine()
 		return nil, ErrBadLine
 	}
 	c.readErr = err
@@ -60,6 +59,14 @@ func (c *Conn) readLine() ([]byte, error) {
 		return line, nil
 	}
 	return line, err
+}
+
+func (c *Conn) skipRestOfLine() error {
+	for {
+		if _, err := c.r.ReadSlice('\n'); err != bufio.ErrBufferFull {
+			return err
+		}
+	}
 }
 
 func parse(line []byte) (Message, error) {
@@ -145,29 +152,30 @@ func (c *Conn) Send(values []Value, signals []Signal) error {
 }
 
 func (c *Conn) Log(line string) (sent bool, err error) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+	c.writeMu.Lock()
+	defer c.writeMu.Unlock()
 	if c.writeErr != nil {
 		return false, c.writeErr
 	}
 
 	var out lines
-	places := 1
+	linesToWrite := 1
 	if c.dropped > 0 {
 		out.add("log", fmt.Sprintf("dropped %d log lines", c.dropped))
-		places = 2
+		linesToWrite = 2
 	}
 	out.add("log", cut(line, MaxLogText))
 
 	now := time.Now()
-	if now.Sub(c.logTimes[(c.oldest+places-1)%maxLogs]) < logWindow {
+	newestToReplace := c.logTimes[(c.oldest+linesToWrite-1)%maxLogs]
+	if now.Sub(newestToReplace) < logWindow {
 		c.dropped++
 		return false, nil
 	}
 	if err := c.writeLocked(&out); err != nil {
 		return false, err
 	}
-	for range places {
+	for range linesToWrite {
 		c.logTimes[c.oldest] = now
 		c.oldest = (c.oldest + 1) % maxLogs
 	}
@@ -176,8 +184,8 @@ func (c *Conn) Log(line string) (sent bool, err error) {
 }
 
 func (c *Conn) write(out *lines) error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+	c.writeMu.Lock()
+	defer c.writeMu.Unlock()
 	return c.writeLocked(out)
 }
 

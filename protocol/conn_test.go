@@ -1,6 +1,7 @@
 package protocol_test
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/json"
 	"errors"
@@ -86,6 +87,14 @@ func TestHelloLine(t *testing.T) {
 func TestHelloWritesEmptyLists(t *testing.T) {
 	c, w := sender()
 	if err := c.SendHello(protocol.Hello{}); err != nil {
+		t.Fatal(err)
+	}
+	wantWrites(t, w, `{"hello":{"protocol":1,"values":[],"actions":[],"signals":[]}}`+"\n")
+}
+
+func TestHelloAlwaysSaysOurProtocol(t *testing.T) {
+	c, w := sender()
+	if err := c.SendHello(protocol.Hello{Protocol: 9}); err != nil {
 		t.Fatal(err)
 	}
 	wantWrites(t, w, `{"hello":{"protocol":1,"values":[],"actions":[],"signals":[]}}`+"\n")
@@ -406,6 +415,30 @@ func TestLogLimitRolls(t *testing.T) {
 	})
 }
 
+func TestLogNeedsTwoPlacesAfterADrop(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		c, w := sender()
+		log := func(want bool) {
+			t.Helper()
+			if sent, err := c.Log("line"); sent != want || err != nil {
+				t.Fatalf("Log = %v, %v, want %v, nil", sent, err, want)
+			}
+		}
+		log(true)
+		time.Sleep(time.Second)
+		for range 99 {
+			log(true)
+		}
+		log(false)
+		time.Sleep(9 * time.Second)
+		log(false)
+		time.Sleep(time.Second)
+		*w = nil
+		log(true)
+		wantWrites(t, w, `{"log":"dropped 2 log lines"}`+"\n"+`{"log":"line"}`+"\n")
+	})
+}
+
 func TestNextReadsCommanderMessages(t *testing.T) {
 	c := receiver(`{"hello": {"commander": "v0.2.0", "protocol": 1}}
 
@@ -465,6 +498,12 @@ func TestNextHugeLastLine(t *testing.T) {
 	wantNextError(t, c, io.EOF)
 }
 
+func TestNextLimitHoldsForALargerBufioReader(t *testing.T) {
+	line := `{"action":{"id":"gear"}}` + strings.Repeat(" ", 70_000) + "\n"
+	larger := bufio.NewReaderSize(strings.NewReader(line), 2*protocol.MaxLine)
+	wantNextError(t, protocol.New(larger, io.Discard), protocol.ErrBadLine)
+}
+
 func TestNextLongestLine(t *testing.T) {
 	action := `{"action":{"id":"gear"}}`
 	pad := strings.Repeat(" ", protocol.MaxLine-len(action)-1)
@@ -481,6 +520,17 @@ func TestNextReadErrorIsFinal(t *testing.T) {
 		&errorOnce{err: broken, then: strings.NewReader(`{"id":"gear"}}` + "\n")},
 	), io.Discard)
 	wantMessage(t, c, protocol.Message{Action: &protocol.ActionCall{ID: "gear"}})
+	wantNextError(t, c, broken)
+	wantNextError(t, c, broken)
+}
+
+func TestNextReadErrorInHugeLineIsFinal(t *testing.T) {
+	broken := errors.New("broken pipe")
+	c := protocol.New(io.MultiReader(
+		strings.NewReader(strings.Repeat("x", 70_000)),
+		&errorOnce{err: broken, then: strings.NewReader("\n" + `{"action":{"id":"gear"}}` + "\n")},
+	), io.Discard)
+	wantNextError(t, c, protocol.ErrBadLine)
 	wantNextError(t, c, broken)
 	wantNextError(t, c, broken)
 }

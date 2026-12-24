@@ -63,7 +63,8 @@ type Message struct {
 }
 
 func ValidID(id string) bool {
-	if len(id) < 1 || len(id) > 64 {
+	const maxIDLength = 64
+	if len(id) < 1 || len(id) > maxIDLength {
 		return false
 	}
 	for _, r := range id {
