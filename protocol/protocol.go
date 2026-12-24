@@ -13,8 +13,9 @@ import "errors"
 // a plugin that says another one.
 const Version = 1
 
-// The limits of the protocol. Text is cut here, before it is sent, so that a
-// plugin's own tests show what Commander will show.
+// The limits of the protocol. Text is cut here to keep lines short. What users
+// see can be shorter still: Commander first takes out control characters,
+// invalid UTF-8 and spaces at both ends, and then cuts.
 const (
 	// MaxText is the most characters in the text of a value and in a name.
 	MaxText = 64
@@ -83,12 +84,15 @@ type CommanderHello struct {
 }
 
 // Press is a button that shows one of the plugin's values, pressed or let go.
+// The fields can be empty, or name a value the plugin does not have: look the id
+// up before using it.
 type Press struct {
 	Value  string `json:"value"`
 	Button string `json:"button"` // <device>/<game profile>/<place>
 }
 
-// ActionCall asks the plugin to carry out one of its actions, once.
+// ActionCall asks the plugin to carry out one of its actions, once. The id can be
+// empty or one the plugin does not have: look it up before using it.
 type ActionCall struct {
 	ID string `json:"id"`
 }

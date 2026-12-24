@@ -246,7 +246,12 @@ func TestHelloTooLong(t *testing.T) {
 
 type brokenWriter struct{ err error }
 
-func (w brokenWriter) Write([]byte) (int, error) { return 0, w.err }
+func (w brokenWriter) Write(p []byte) (int, error) {
+	if w.err != nil {
+		return 0, w.err
+	}
+	return len(p), nil
+}
 
 func TestWriteErrorIsReturned(t *testing.T) {
 	broken := errors.New("broken pipe")
@@ -260,6 +265,92 @@ func TestWriteErrorIsReturned(t *testing.T) {
 	if sent, err := c.Log("hi"); sent || !errors.Is(err, broken) {
 		t.Errorf("Log = %v, %v, want false, %v", sent, err, broken)
 	}
+}
+
+// partWriter fails its first write halfway, and would take the next ones.
+type partWriter struct {
+	err   error
+	calls int
+}
+
+func (w *partWriter) Write(p []byte) (int, error) {
+	w.calls++
+	if w.calls == 1 {
+		return 10, w.err
+	}
+	return len(p), nil
+}
+
+// After half a line, the next one would be glued to it: a line that is not a
+// message, for which Commander stops the plugin.
+func TestWriteErrorIsFinal(t *testing.T) {
+	broken := errors.New("broken pipe")
+	hello := func(c *protocol.Conn) error { return c.SendHello(protocol.Hello{}) }
+	send := func(c *protocol.Conn) error { return c.Send(nil, []protocol.Signal{{ID: "gear"}}) }
+	log := func(c *protocol.Conn) error {
+		sent, err := c.Log("hi")
+		if sent {
+			t.Error("Log says sent after a write error")
+		}
+		return err
+	}
+	for name, first := range map[string]func(*protocol.Conn) error{"SendHello": hello, "Send": send, "Log": log} {
+		t.Run(name, func(t *testing.T) {
+			w := &partWriter{err: broken}
+			c := protocol.New(strings.NewReader(""), w)
+			for i, call := range []func(*protocol.Conn) error{first, hello, send, log} {
+				if err := call(c); !errors.Is(err, broken) {
+					t.Errorf("call %d: error = %v, want %v", i, err, broken)
+				}
+			}
+			if w.calls != 1 {
+				t.Errorf("%d writes, want 1", w.calls)
+			}
+		})
+	}
+}
+
+// Also a call that would not have written anything says that the end is there.
+func TestWriteErrorComesFirst(t *testing.T) {
+	broken := errors.New("broken pipe")
+	w := &brokenWriter{}
+	c := protocol.New(strings.NewReader(""), w)
+	for range 100 {
+		if sent, err := c.Log("line"); !sent || err != nil {
+			t.Fatalf("Log = %v, %v", sent, err)
+		}
+	}
+	w.err = broken
+	if err := c.SendHello(protocol.Hello{}); !errors.Is(err, broken) {
+		t.Fatalf("SendHello error = %v, want %v", err, broken)
+	}
+	if sent, err := c.Log("over the limit"); sent || !errors.Is(err, broken) {
+		t.Errorf("Log over the limit = %v, %v, want false, %v", sent, err, broken)
+	}
+	if err := c.SendHello(protocol.Hello{Values: []protocol.Entry{{ID: "a.b"}}}); !errors.Is(err, broken) {
+		t.Errorf("SendHello with a bad id: error = %v, want %v", err, broken)
+	}
+	if err := c.Send([]protocol.Value{{ID: "ship", Picture: strings.Repeat("x", 70_000)}}, nil); !errors.Is(err, broken) {
+		t.Errorf("Send with a long line: error = %v, want %v", err, broken)
+	}
+	if err := c.Send(nil, nil); !errors.Is(err, broken) {
+		t.Errorf("Send of nothing: error = %v, want %v", err, broken)
+	}
+}
+
+// A message that is refused was never written, so nothing is broken.
+func TestRefusedMessageIsNotFinal(t *testing.T) {
+	c, w := sender()
+	if err := c.SendHello(protocol.Hello{Values: []protocol.Entry{{ID: "a.b"}}}); !errors.Is(err, protocol.ErrBadID) {
+		t.Errorf("error = %v, want ErrBadID", err)
+	}
+	if err := c.Send([]protocol.Value{{ID: "ship", Picture: strings.Repeat("x", 70_000)}}, nil); !errors.Is(err, protocol.ErrLineTooLong) {
+		t.Errorf("error = %v, want ErrLineTooLong", err)
+	}
+	if err := c.Send(nil, []protocol.Signal{{ID: "gear", On: true}}); err != nil {
+		t.Errorf("Send after refused messages: %v", err)
+	}
+	wantWrites(t, w, `{"signal":{"id":"gear","on":true}}`+"\n")
 }
 
 func TestLogLimit(t *testing.T) {

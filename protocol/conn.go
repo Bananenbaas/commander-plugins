@@ -20,12 +20,22 @@ const (
 // Conn is a plugin's connection to Commander. One goroutine may call
 // [Conn.Next]; the methods that write are safe for concurrent use, also while
 // Next waits.
+//
+// Writing blocks while Commander does not read, and a blocked call holds up all
+// other calls that write. Neither those nor Next can be cancelled, so a plugin
+// that ends must not wait for them without a limit.
+//
+// [ErrBadID] and [ErrLineTooLong] leave the Conn usable: nothing was written.
+// Any other error from a method that writes is final and comes back on every
+// later call that writes. Part of a line may be out by then, and Commander
+// would read the next line as the rest of it.
 type Conn struct {
 	r       *bufio.Reader
 	readErr error // the error that ended reading
 
 	mu       sync.Mutex // guards everything below, and keeps lines whole
 	w        io.Writer
+	writeErr error              // the error that ended writing
 	logTimes [maxLogs]time.Time // when the last log lines were sent, as a ring
 	oldest   int                // the oldest of logTimes, and the next to replace
 	dropped  int                // log lines dropped since the last one sent
@@ -137,7 +147,7 @@ func (c *Conn) SendHello(h Hello) error {
 		seen := map[string]bool{}
 		for _, e := range *list.entries {
 			if !ValidID(e.ID) || seen[e.ID] {
-				return fmt.Errorf("%w: %s %q", ErrBadID, list.kind, e.ID)
+				return c.write(&lines{err: fmt.Errorf("%w: %s %q", ErrBadID, list.kind, e.ID)})
 			}
 			seen[e.ID] = true
 			entries = append(entries, Entry{ID: e.ID, Name: cut(e.Name, MaxText)})
@@ -162,6 +172,9 @@ type valueBody struct {
 // Send sends the latest state of signals and values. The signals go first,
 // because lights should follow the game without waiting for the values. All
 // lines go out in one write, so that Commander gets them together.
+//
+// The ids must be in the hello already sent. Send does not check that; Commander
+// ignores any other id and logs it once.
 //
 // It returns [ErrLineTooLong] when one of the lines is over [MaxLine]; then
 // none of them is written.
@@ -189,6 +202,9 @@ func (c *Conn) Send(values []Value, signals []Signal) error {
 func (c *Conn) Log(line string) (sent bool, err error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.writeErr != nil {
+		return false, c.writeErr
+	}
 
 	var out lines
 	places := 1
@@ -222,15 +238,20 @@ func (c *Conn) write(out *lines) error {
 	return c.writeLocked(out)
 }
 
+// writeLocked writes out, or returns why it cannot be written. An earlier write
+// error goes before what is wrong with out itself.
 func (c *Conn) writeLocked(out *lines) error {
+	if c.writeErr != nil {
+		return c.writeErr
+	}
 	if out.err != nil {
 		return out.err
 	}
 	if out.buf.Len() == 0 {
 		return nil
 	}
-	_, err := c.w.Write(out.buf.Bytes())
-	return err
+	_, c.writeErr = c.w.Write(out.buf.Bytes())
+	return c.writeErr
 }
 
 // lines collects messages for one write, and keeps the first error.

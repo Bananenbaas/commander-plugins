@@ -18,7 +18,7 @@ then switch it on in Commander's Settings.
 
 ## Shared code
 
-`protocol/` (coming) is a Go package for Commander's plugin protocol, for
+`protocol/` is a Go package for Commander's plugin protocol, for
 plugins written in Go.
 
 Add it to your plugin's module:
