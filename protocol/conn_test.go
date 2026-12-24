@@ -17,7 +17,6 @@ import (
 	"github.com/Bananenbaas/commander-plugins/protocol"
 )
 
-// writes keeps what every single Write call was given.
 type writes []string
 
 func (w *writes) Write(p []byte) (int, error) {
@@ -25,13 +24,11 @@ func (w *writes) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// sender returns a Conn with nothing to read, and what it writes.
 func sender() (*protocol.Conn, *writes) {
 	w := new(writes)
 	return protocol.New(strings.NewReader(""), w), w
 }
 
-// receiver returns a Conn that reads input.
 func receiver(input string) *protocol.Conn {
 	return protocol.New(strings.NewReader(input), io.Discard)
 }
@@ -212,7 +209,6 @@ func TestLineTooLong(t *testing.T) {
 	wantWrites(t, w)
 }
 
-// The limit counts the line end, and holds for a line, not for a whole Send.
 func TestLongestLine(t *testing.T) {
 	empty := len(`{"value":{"id":"ship","picture":""}}` + "\n")
 	fits := protocol.Value{ID: "ship", Picture: strings.Repeat("x", protocol.MaxLine-empty)}
@@ -267,7 +263,6 @@ func TestWriteErrorIsReturned(t *testing.T) {
 	}
 }
 
-// partWriter fails its first write halfway, and would take the next ones.
 type partWriter struct {
 	err   error
 	calls int
@@ -281,8 +276,6 @@ func (w *partWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// After half a line, the next one would be glued to it: a line that is not a
-// message, for which Commander stops the plugin.
 func TestWriteErrorIsFinal(t *testing.T) {
 	broken := errors.New("broken pipe")
 	hello := func(c *protocol.Conn) error { return c.SendHello(protocol.Hello{}) }
@@ -310,7 +303,6 @@ func TestWriteErrorIsFinal(t *testing.T) {
 	}
 }
 
-// Also a call that would not have written anything says that the end is there.
 func TestWriteErrorComesFirst(t *testing.T) {
 	broken := errors.New("broken pipe")
 	w := &brokenWriter{}
@@ -338,7 +330,6 @@ func TestWriteErrorComesFirst(t *testing.T) {
 	}
 }
 
-// A message that is refused was never written, so nothing is broken.
 func TestRefusedMessageIsNotFinal(t *testing.T) {
 	c, w := sender()
 	if err := c.SendHello(protocol.Hello{Values: []protocol.Entry{{ID: "a.b"}}}); !errors.Is(err, protocol.ErrBadID) {
@@ -375,7 +366,6 @@ func TestLogLimit(t *testing.T) {
 		log("back again", true)
 		wantWrites(t, w, `{"log":"dropped 1 log lines"}`+"\n"+`{"log":"back again"}`+"\n")
 
-		// The line about the dropped one took a place too, and is said once.
 		*w = nil
 		for i := range 98 {
 			log(fmt.Sprint("line ", i), true)
@@ -387,8 +377,6 @@ func TestLogLimit(t *testing.T) {
 	})
 }
 
-// A limit per fixed window would let 100 lines through on each side of its
-// border.
 func TestLogLimitRolls(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		c, _ := sender()
@@ -412,7 +400,6 @@ func TestLogLimitRolls(t *testing.T) {
 			t.Errorf("at 9 s: %d sent, want 60", got)
 		}
 		time.Sleep(time.Second)
-		// 40 places are free again; one goes to the line about the dropped ones.
 		if got := count(100); got != 39 {
 			t.Errorf("at 10 s: %d sent, want 39", got)
 		}
@@ -489,7 +476,6 @@ func TestNextLongestLine(t *testing.T) {
 
 func TestNextReadErrorIsFinal(t *testing.T) {
 	broken := errors.New("broken pipe")
-	// After the error the reader has more to give, which must not be read.
 	c := protocol.New(io.MultiReader(
 		strings.NewReader(`{"action":{"id":"gear"}}`+"\n"+`{"action":`),
 		&errorOnce{err: broken, then: strings.NewReader(`{"id":"gear"}}` + "\n")},
@@ -518,7 +504,6 @@ func TestNextLastLineWithoutNewline(t *testing.T) {
 	wantNextError(t, c, io.EOF)
 }
 
-// A pipe may hand over a line in any number of pieces.
 func TestNextReadsLinesInPieces(t *testing.T) {
 	c := protocol.New(iotest.OneByteReader(strings.NewReader(
 		`{"action":{"id":"gear"}}`+"\n"+`{"action":{"id":"lights"}}`+"\n")), io.Discard)
@@ -529,7 +514,7 @@ func TestNextReadsLinesInPieces(t *testing.T) {
 
 func TestConcurrentSendsKeepLinesWhole(t *testing.T) {
 	const senders, sends = 8, 1000
-	var out bytes.Buffer // not safe by itself, so the race detector sees a missing lock
+	var out bytes.Buffer
 	c := protocol.New(strings.NewReader(""), &out)
 	var wg sync.WaitGroup
 	for range senders {

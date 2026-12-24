@@ -45,6 +45,8 @@ changes: a correction gets a new number. Before `v1.0.0` a new minor version
 a patch version (`v0.2.1`) does not. The version of Commander's protocol is a
 separate number, `protocol.Version`.
 
+How the package behaves is in [`protocol/README.md`](protocol/README.md).
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
