@@ -21,6 +21,30 @@ then switch it on in Commander's Settings.
 `protocol/` (coming) is a Go package for Commander's plugin protocol, for
 plugins written in Go.
 
+Add it to your plugin's module:
+
+```
+go get github.com/Bananenbaas/commander-plugins@v0.1.0
+```
+
+```go
+import "github.com/Bananenbaas/commander-plugins/protocol"
+
+conn := protocol.New(os.Stdin, os.Stdout)
+err := conn.SendHello(protocol.Hello{
+	Values: []protocol.Entry{{ID: "clock", Name: "Clock"}},
+})
+```
+
+Then read Commander's messages with `conn.Next` until it returns an error
+other than `protocol.ErrBadLine`, and send with `conn.Send` and `conn.Log`.
+
+Versions are tags of this repo, such as `v0.1.0`. A published version never
+changes: a correction gets a new number. Before `v1.0.0` a new minor version
+(`v0.2.0`) may change the package in a way that needs changes in your plugin;
+a patch version (`v0.1.1`) does not. The version of Commander's protocol is a
+separate number, `protocol.Version`.
+
 ## Licence
 
 MIT, see [LICENSE](LICENSE).
