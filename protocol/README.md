@@ -7,12 +7,18 @@ describes the messages; this page says how the package behaves.
 ## Order
 
 Make one `Conn`, send the hello, read with `Next` until it returns an error
-other than `ErrBadLine`, and end then. Commander closes the input when it wants
-the plugin gone; the plugin has 2 seconds.
+other than `ErrBadLine`, and end then.
+
+- Nothing else may write to standard output: Commander stops a plugin that writes
+  a line that is not a JSON object. Use `Log` for messages.
+- Commander closes the input when it wants the plugin gone and kills it 2 seconds
+  after it decided to. Messages that were still waiting come before `io.EOF`, so
+  do not hold up `Next` with slow work.
 
 ## Reading
 
 - `Next` is for one goroutine. It may wait while others write.
+- When `Next` returns no error, exactly one field of `Message` is set.
 - `ErrBadLine` is for one line: not a JSON object with one key, a known message
   with content of the wrong type, or a line over 64 KiB. The next line can still
   be read. The error never holds the line, so it is safe to log.
@@ -25,17 +31,48 @@ the plugin gone; the plugin has 2 seconds.
 
 ## Writing
 
-- `SendHello`, `Send` and `Log` are safe for concurrent use.
-- They block while Commander does not read, and one blocked call holds up the
-  others. Neither they nor `Next` can be canceled, so never wait for them without
-  a limit when the plugin ends.
-- `ErrBadID` and `ErrLineTooLong` leave the connection usable: nothing was
-  written. Any other error is final and comes back on every later call.
-- `Send` writes signals and values in one go, signals first. The ids must be in
-  the hello; `Send` does not check that, and Commander ignores others.
+`SendHello`, `Send` and `Log` are safe for concurrent use.
+
+They can block while Commander does not read, and one blocked call holds up the
+others. Neither they nor `Next` can be canceled, so never wait for them without a
+limit when the plugin ends.
+
+### The hello
+
+- An id is 1 to 64 letters `a` to `z`, `A` to `Z`, digits, `-` and `_`, and comes
+  once per list. `ValidID` checks the form. For any other id `SendHello` returns
+  an error that says which one; test for it with `errors.Is(err, ErrBadID)`.
+- `SendHello` fills in the protocol.
+- A later hello replaces the lists. Commander forgets the values and signals that
+  are no longer in them.
+
+### Values and signals
+
+- `Send` writes everything in one go, signals first. Commander still handles it
+  line by line.
+- The ids must be in the hello; `Send` does not check that, and Commander ignores
+  others.
+- Each `Value` replaces the one before as a whole: without a `Color` the button
+  gets its own color back.
 - An empty `Text` clears a value. A value with a `Picture` is sent without text.
+
+### Log lines
+
 - `Log` returns `false` without an error for a line over the limit of 100 per
   10 seconds. The next line that gets through is preceded by one that says how
-  many were dropped.
-- Text of values and names is cut at 64 characters, a log line at 200. Commander
-  also removes control characters, invalid UTF-8 and outer spaces.
+  many were dropped; that one counts too.
+- `true` means that the line was written, not that Commander kept it.
+
+### Errors
+
+- `ErrBadID` and `ErrLineTooLong` leave the connection usable: nothing was
+  written. When one line of a `Send` is over 64 KiB, none of its lines is written.
+- Any other error is final and comes back on every later call. Part of a line may
+  be out, and Commander would read the next line as the rest of it. So do not make
+  a new `Conn` on the same output: end the plugin.
+
+## Limits
+
+Text of values and names is cut at 64 characters, a log line at 200. Commander
+then removes control characters and outer spaces. A byte that is not valid UTF-8
+arrives as `�`: send valid UTF-8.
