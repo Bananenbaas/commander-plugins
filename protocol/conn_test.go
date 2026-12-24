@@ -145,6 +145,28 @@ func TestHelloRefusesInvalidID(t *testing.T) {
 	wantWrites(t, w)
 }
 
+func TestBadIDErrorNamesTheID(t *testing.T) {
+	c, _ := sender()
+	err := c.SendHello(protocol.Hello{Signals: []protocol.Entry{{ID: "gear", Name: "Gear"}, {ID: "gear.down", Name: "Gear down"}}})
+	if err == nil || !strings.Contains(err.Error(), "gear.down") {
+		t.Errorf("error = %v, want one that names gear.down", err)
+	}
+}
+
+func TestInvalidUTF8ArrivesAsReplacementCharacter(t *testing.T) {
+	c, w := sender()
+	if err := c.Send([]protocol.Value{{ID: "fuel", Text: "a\xffb"}}, nil); err != nil {
+		t.Fatal(err)
+	}
+	var got struct{ Value struct{ Text string } }
+	if err := json.Unmarshal([]byte(strings.Join(*w, "")), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Value.Text != "a\ufffdb" {
+		t.Errorf("text = %q, want %q", got.Value.Text, "a\ufffdb")
+	}
+}
+
 func TestValueLines(t *testing.T) {
 	for _, tt := range []struct {
 		name  string

@@ -1,6 +1,9 @@
 package protocol
 
-import "errors"
+import (
+	"errors"
+	"strings"
+)
 
 const Version = 1
 
@@ -63,16 +66,9 @@ type Message struct {
 }
 
 func ValidID(id string) bool {
-	const maxIDLength = 64
-	if len(id) < 1 || len(id) > maxIDLength {
-		return false
-	}
-	for _, r := range id {
-		switch {
-		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '-', r == '_':
-		default:
-			return false
-		}
-	}
-	return true
+	const (
+		allowed     = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"
+		maxIDLength = 64
+	)
+	return id != "" && len(id) <= maxIDLength && strings.Trim(id, allowed) == ""
 }

@@ -26,6 +26,7 @@ other than `ErrBadLine`, and end then.
   that Commander closed the input.
 - The fields of `Press` and `ActionCall` can be empty or name something the
   plugin does not have. Look the id up before using it.
+- `Button` is `<device>/<game profile>/<place>`.
 - `Unknown` holds the kind of a message that this package does not know. A newer
   Commander may send those: ignore them.
 
@@ -54,6 +55,8 @@ limit when the plugin ends.
   others.
 - Each `Value` replaces the one before as a whole: without a `Color` the button
   gets its own color back.
+- `Color` is `#rrggbb`. `Picture` is the path of a PNG inside the plugin's folder;
+  when Commander refuses it, the value stays as it was.
 - An empty `Text` clears a value. A value with a `Picture` is sent without text.
 
 ### Log lines

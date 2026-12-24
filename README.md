@@ -24,25 +24,57 @@ plugins written in Go.
 Add it to your plugin's module:
 
 ```
-go get github.com/Bananenbaas/commander-plugins@v0.2.0
+go get github.com/Bananenbaas/commander-plugins@v0.2.1
 ```
 
 ```go
-import "github.com/Bananenbaas/commander-plugins/protocol"
+package main
 
-conn := protocol.New(os.Stdin, os.Stdout)
-err := conn.SendHello(protocol.Hello{
-	Values: []protocol.Entry{{ID: "clock", Name: "Clock"}},
-})
+import (
+	"errors"
+	"os"
+	"time"
+
+	"github.com/Bananenbaas/commander-plugins/protocol"
+)
+
+func main() {
+	conn := protocol.New(os.Stdin, os.Stdout)
+	err := conn.SendHello(protocol.Hello{
+		Values: []protocol.Entry{{ID: "started", Name: "Start time"}},
+	})
+	if err != nil {
+		return
+	}
+	started := time.Now().Format("15:04")
+	err = conn.Send([]protocol.Value{{ID: "started", Text: started}}, nil)
+	if err != nil {
+		return
+	}
+	for {
+		message, err := conn.Next()
+		if errors.Is(err, protocol.ErrBadLine) {
+			continue
+		}
+		if err != nil {
+			return
+		}
+		if message.Pressed != nil {
+			if _, err := conn.Log("pressed at " + message.Pressed.Button); err != nil {
+				return
+			}
+		}
+	}
+}
 ```
 
-Then read Commander's messages with `conn.Next` until it returns an error
-other than `protocol.ErrBadLine`, and send with `conn.Send` and `conn.Log`.
+This plugin shows when it was started, and logs each press of a button that
+shows it. It ends when Commander closes its input.
 
-Versions are tags of this repo, such as `v0.2.0`. A published version never
+Versions are tags of this repo, such as `v0.2.1`. A published version never
 changes: a correction gets a new number. Before `v1.0.0` a new minor version
 (`v0.3.0`) may change the package in a way that needs changes in your plugin;
-a patch version (`v0.2.1`) does not. The version of Commander's protocol is a
+a patch version (`v0.2.2`) does not. The version of Commander's protocol is a
 separate number, `protocol.Version`.
 
 How the package behaves is in [`protocol/README.md`](protocol/README.md).
