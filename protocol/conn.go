@@ -166,17 +166,17 @@ func (c *Conn) Log(line string) (sent bool, err error) {
 	}
 	out.add("log", cut(line, MaxLogText))
 
-	now := time.Now()
 	newestToReplace := c.logTimes[(c.oldest+linesToWrite-1)%maxLogs]
-	if now.Sub(newestToReplace) < logWindow {
+	if time.Since(newestToReplace) < logWindow {
 		c.dropped++
 		return false, nil
 	}
 	if err := c.writeLocked(&out); err != nil {
 		return false, err
 	}
+	writtenAt := time.Now()
 	for range linesToWrite {
-		c.logTimes[c.oldest] = now
+		c.logTimes[c.oldest] = writtenAt
 		c.oldest = (c.oldest + 1) % maxLogs
 	}
 	c.dropped = 0

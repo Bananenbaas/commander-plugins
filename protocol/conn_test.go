@@ -439,6 +439,34 @@ func TestLogNeedsTwoPlacesAfterADrop(t *testing.T) {
 	})
 }
 
+type slowFirstWrite struct{ wait time.Duration }
+
+func (w *slowFirstWrite) Write(p []byte) (int, error) {
+	time.Sleep(w.wait)
+	w.wait = 0
+	return len(p), nil
+}
+
+func TestLogLimitCountsFromTheEndOfABlockedWrite(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		c := protocol.New(strings.NewReader(""), &slowFirstWrite{wait: 9 * time.Second})
+		log := func(want bool) {
+			t.Helper()
+			if sent, err := c.Log("line"); sent != want || err != nil {
+				t.Fatalf("Log = %v, %v, want %v, nil", sent, err, want)
+			}
+		}
+		log(true)
+		for range 99 {
+			log(true)
+		}
+		time.Sleep(10*time.Second - time.Nanosecond)
+		log(false)
+		time.Sleep(time.Nanosecond)
+		log(true)
+	})
+}
+
 func TestNextReadsCommanderMessages(t *testing.T) {
 	c := receiver(`{"hello": {"commander": "v0.2.0", "protocol": 1}}
 
