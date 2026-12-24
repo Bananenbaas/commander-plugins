@@ -9,7 +9,7 @@ your own devices. See Commander's `docs/PLUGINS.md` for the protocol.
 
 | Plugin | What it does | Repo |
 |---|---|---|
-| Star Citizen | Live game state and game actions from Star Citizen's telemetry service | [commander-plugin-star-citizen](https://github.com/Bananenbaas/commander-plugin-star-citizen) |
+| SC Link for Star Citizen (unofficial) | Live game state and game actions from Star Citizen's telemetry service. In development: there is no download yet. | [commander-plugin-star-citizen](https://github.com/Bananenbaas/commander-plugin-star-citizen) |
 
 ## Installing a plugin
 
@@ -45,6 +45,6 @@ changes: a correction gets a new number. Before `v1.0.0` a new minor version
 a patch version (`v0.2.1`) does not. The version of Commander's protocol is a
 separate number, `protocol.Version`.
 
-## Licence
+## License
 
 MIT, see [LICENSE](LICENSE).

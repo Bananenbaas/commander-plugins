@@ -22,7 +22,7 @@ const (
 // Next waits.
 //
 // Writing blocks while Commander does not read, and a blocked call holds up all
-// other calls that write. Neither those nor Next can be cancelled, so a plugin
+// other calls that write. Neither those nor Next can be canceled, so a plugin
 // that ends must not wait for them without a limit.
 //
 // [ErrBadID] and [ErrLineTooLong] leave the Conn usable: nothing was written.
