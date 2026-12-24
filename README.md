@@ -11,6 +11,9 @@ your own devices. See Commander's `docs/PLUGINS.md` for the protocol.
 |---|---|---|
 | SC Link for Star Citizen (unofficial) | Live game state and game actions from Star Citizen's telemetry service. In development: there is no download yet. | [commander-plugin-star-citizen](https://github.com/Bananenbaas/commander-plugin-star-citizen) |
 
+The same list, for programs to read, is in [`plugins.json`](plugins.json);
+`id` is the name of the plugin's folder in Commander.
+
 ## Installing a plugin
 
 Put the plugin's folder in `plugins\` of Commander's configuration folder,

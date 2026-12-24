@@ -1,0 +1,8 @@
+[
+  {
+    "id": "star-citizen",
+    "name": "SC Link for Star Citizen (unofficial)",
+    "repo": "https://github.com/Bananenbaas/commander-plugin-star-citizen",
+    "description": "Live game state and game actions from Star Citizen's telemetry service."
+  }
+]
