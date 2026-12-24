@@ -24,7 +24,7 @@ plugins written in Go.
 Add it to your plugin's module:
 
 ```
-go get github.com/Bananenbaas/commander-plugins@v0.1.0
+go get github.com/Bananenbaas/commander-plugins@v0.2.0
 ```
 
 ```go
@@ -39,10 +39,10 @@ err := conn.SendHello(protocol.Hello{
 Then read Commander's messages with `conn.Next` until it returns an error
 other than `protocol.ErrBadLine`, and send with `conn.Send` and `conn.Log`.
 
-Versions are tags of this repo, such as `v0.1.0`. A published version never
+Versions are tags of this repo, such as `v0.2.0`. A published version never
 changes: a correction gets a new number. Before `v1.0.0` a new minor version
-(`v0.2.0`) may change the package in a way that needs changes in your plugin;
-a patch version (`v0.1.1`) does not. The version of Commander's protocol is a
+(`v0.3.0`) may change the package in a way that needs changes in your plugin;
+a patch version (`v0.2.1`) does not. The version of Commander's protocol is a
 separate number, `protocol.Version`.
 
 ## Licence
