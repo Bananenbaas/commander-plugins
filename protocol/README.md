@@ -44,6 +44,13 @@ limit when the plugin ends.
   once per list. `ValidID` checks the form. For any other id `SendHello` returns
   an error that says which one; test for it with `errors.Is(err, ErrBadID)`.
 - `SendHello` fills in the protocol.
+- `Group`, `Examples`, `Set`, `Choice`, `Relative`, `Confirm` and `Warning` are
+  for Commander's menu and may stay empty: an empty field isn't written. A
+  Commander that doesn't know them skips them.
+- An action with `Confirm` is dangerous. Offer and carry it out only when
+  `Features` of Commander's hello holds `confirm`: another Commander runs it at
+  one tap. `SendHello` doesn't check this. `Features` is empty when Commander
+  sends none, or something other than a list.
 - A later hello replaces the lists. Commander forgets the values and signals that
   are no longer in them.
 
@@ -76,6 +83,7 @@ limit when the plugin ends.
 
 ## Limits
 
-Text of values and names is cut at 64 characters, a log line at 200. Commander
+Texts are cut at 64 characters, a warning and a log line at 200, and only the
+first 20 examples of an entry are written. Commander
 then removes control characters and outer spaces. A byte that is not valid UTF-8
 arrives as `�`: send valid UTF-8.

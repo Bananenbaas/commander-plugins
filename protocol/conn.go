@@ -81,7 +81,9 @@ func parse(line []byte) (Message, error) {
 		case "":
 			err = ErrBadLine
 		case "hello":
-			m.Hello, err = decode[CommanderHello](body)
+			if m.Hello, err = decode[CommanderHello](body); err == nil {
+				m.Hello.Features = featuresIn(body)
+			}
 		case "pressed":
 			m.Pressed, err = decode[Press](body)
 		case "released":
@@ -96,6 +98,22 @@ func parse(line []byte) (Message, error) {
 		return Message{}, err
 	}
 	return m, nil
+}
+
+func featuresIn(hello json.RawMessage) []string {
+	var fields map[string]json.RawMessage
+	var list []json.RawMessage
+	if json.Unmarshal(hello, &fields) != nil || json.Unmarshal(fields["features"], &list) != nil {
+		return nil
+	}
+	var features []string
+	for _, item := range list {
+		var name *string
+		if json.Unmarshal(item, &name) == nil && name != nil {
+			features = append(features, *name)
+		}
+	}
+	return features
 }
 
 func decode[T any](body json.RawMessage) (*T, error) {
@@ -119,13 +137,25 @@ func (c *Conn) SendHello(h Hello) error {
 				return c.write(&lines{err: fmt.Errorf("%w: %s %q", ErrBadID, list.kind, e.ID)})
 			}
 			seen[e.ID] = true
-			entries = append(entries, Entry{ID: e.ID, Name: cut(e.Name, MaxText)})
+			entries = append(entries, withinLimits(e))
 		}
 		*list.entries = entries
 	}
 	var out lines
 	out.add("hello", h)
 	return c.write(&out)
+}
+
+func withinLimits(e Entry) Entry {
+	e.Name, e.Group = cut(e.Name, MaxText), cut(e.Group, MaxText)
+	e.Set, e.Choice = cut(e.Set, MaxText), cut(e.Choice, MaxText)
+	e.Warning = cut(e.Warning, MaxWarning)
+	examples := make([]string, 0, MaxExamples)
+	for _, example := range e.Examples[:min(len(e.Examples), MaxExamples)] {
+		examples = append(examples, cut(example, MaxText))
+	}
+	e.Examples = examples
+	return e
 }
 
 type valueBody struct {

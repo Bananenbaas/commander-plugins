@@ -8,9 +8,11 @@ import (
 const Version = 1
 
 const (
-	MaxText    = 64
-	MaxLogText = 200
-	MaxLine    = 64 * 1024
+	MaxText     = 64
+	MaxWarning  = 200
+	MaxExamples = 20
+	MaxLogText  = 200
+	MaxLine     = 64 * 1024
 )
 
 var (
@@ -20,8 +22,15 @@ var (
 )
 
 type Entry struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID       string   `json:"id"`
+	Name     string   `json:"name"`
+	Group    string   `json:"group,omitempty"`
+	Examples []string `json:"example,omitempty"`
+	Set      string   `json:"set,omitempty"`
+	Choice   string   `json:"choice,omitempty"`
+	Relative bool     `json:"relative,omitempty"`
+	Confirm  bool     `json:"confirm,omitempty"`
+	Warning  string   `json:"warning,omitempty"`
 }
 
 type Hello struct {
@@ -44,8 +53,9 @@ type Signal struct {
 }
 
 type CommanderHello struct {
-	Commander string `json:"commander"`
-	Protocol  int    `json:"protocol"`
+	Commander string   `json:"commander"`
+	Protocol  int      `json:"protocol"`
+	Features  []string `json:"-"`
 }
 
 type Press struct {

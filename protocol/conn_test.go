@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -82,6 +83,53 @@ func TestHelloLine(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantWrites(t, w, `{"hello":{"protocol":1,"values":[{"id":"shields","name":"Shields"}],"actions":[{"id":"gear","name":"Landing gear"}],"signals":[{"id":"shields_low","name":"Shields low"}]}}`+"\n")
+}
+
+func TestHelloLineWithEveryField(t *testing.T) {
+	c, w := sender()
+	err := c.SendHello(protocol.Hello{
+		Values: []protocol.Entry{{ID: "drive", Name: "Quantum drive", Group: "Quantum travel", Examples: []string{"Off", "Ready"}}},
+		Actions: []protocol.Entry{
+			{ID: "next", Name: "Mode: next", Group: "Ship", Set: "Mode", Choice: "Next", Relative: true},
+			{ID: "eject", Name: "Eject", Group: "Danger zone", Confirm: true, Warning: "You can lose your ship."},
+		},
+		Signals: []protocol.Entry{{ID: "gear_down", Name: "Gear down", Group: "Ship"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantWrites(t, w, `{"hello":{"protocol":1,`+
+		`"values":[{"id":"drive","name":"Quantum drive","group":"Quantum travel","example":["Off","Ready"]}],`+
+		`"actions":[{"id":"next","name":"Mode: next","group":"Ship","set":"Mode","choice":"Next","relative":true},`+
+		`{"id":"eject","name":"Eject","group":"Danger zone","confirm":true,"warning":"You can lose your ship."}],`+
+		`"signals":[{"id":"gear_down","name":"Gear down","group":"Ship"}]}}`+"\n")
+}
+
+func TestHelloCutsEveryFieldAndLeavesTheCallersAlone(t *testing.T) {
+	c, w := sender()
+	long := strings.Repeat("é", 300)
+	examples := slices.Repeat([]string{long}, 21)
+	h := protocol.Hello{Actions: []protocol.Entry{
+		{ID: "gear", Name: "Gear", Group: long, Examples: examples, Set: long, Choice: long, Warning: long},
+	}}
+	if err := c.SendHello(h); err != nil {
+		t.Fatal(err)
+	}
+	var got struct{ Hello protocol.Hello }
+	if err := json.Unmarshal([]byte((*w)[0]), &got); err != nil {
+		t.Fatal(err)
+	}
+	short := strings.Repeat("é", 64)
+	want := protocol.Entry{
+		ID: "gear", Name: "Gear", Group: short, Examples: slices.Repeat([]string{short}, 20),
+		Set: short, Choice: short, Warning: strings.Repeat("é", 200),
+	}
+	if !reflect.DeepEqual(got.Hello.Actions[0], want) {
+		t.Errorf("written %+v", got.Hello.Actions[0])
+	}
+	if h.Actions[0].Group != long || len(examples) != 21 || examples[0] != long {
+		t.Error("SendHello changed the caller's list")
+	}
 }
 
 func TestHelloWritesEmptyLists(t *testing.T) {
@@ -502,6 +550,33 @@ func TestNextReadsCommanderMessages(t *testing.T) {
 	wantMessage(t, c, protocol.Message{Unknown: "later"})
 	wantNextError(t, c, io.EOF)
 	wantNextError(t, c, io.EOF)
+}
+
+func TestNextReadsTheFeatures(t *testing.T) {
+	for body, want := range map[string][]string{
+		`"features":["confirm","later"]`:       {"confirm", "later"},
+		`"features":[]`:                        nil,
+		`"features":null`:                      nil,
+		`"features":"confirm"`:                 nil,
+		`"features":true`:                      nil,
+		`"features":{"confirm":true}`:          nil,
+		`"features":[["confirm"],null,5]`:      nil,
+		`"features":[{"id":"x"},"confirm"]`:    {"confirm"},
+		`"features":["confirm",1e400]`:         {"confirm"},
+		`"FEATURES":["confirm"]`:               nil,
+		`"features":[],"Features":["confirm"]`: nil,
+	} {
+		t.Run(body, func(t *testing.T) {
+			c := receiver(`{"hello":{"commander":"v0.3.0","protocol":1,` + body + "}}\n")
+			m, err := c.Next()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if m.Hello.Commander != "v0.3.0" || !slices.Equal(m.Hello.Features, want) {
+				t.Errorf("got %+v, want the features %q", *m.Hello, want)
+			}
+		})
+	}
 }
 
 func TestNextReadsReleased(t *testing.T) {
