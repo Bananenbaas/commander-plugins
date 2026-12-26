@@ -43,6 +43,7 @@ type Hello struct {
 type Value struct {
 	ID      string
 	Text    string
+	Symbol  string
 	Picture string
 	Color   string
 }

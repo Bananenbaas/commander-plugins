@@ -161,6 +161,7 @@ func withinLimits(e Entry) Entry {
 type valueBody struct {
 	ID      string  `json:"id"`
 	Text    *string `json:"text,omitempty"`
+	Symbol  string  `json:"symbol,omitempty"`
 	Picture string  `json:"picture,omitempty"`
 	Color   string  `json:"color,omitempty"`
 }
@@ -174,7 +175,7 @@ func (c *Conn) Send(values []Value, signals []Signal) error {
 		body := valueBody{ID: v.ID, Picture: v.Picture, Color: v.Color}
 		if v.Picture == "" {
 			text := cut(v.Text, MaxText)
-			body.Text = &text
+			body.Text, body.Symbol = &text, v.Symbol
 		}
 		out.add("value", body)
 	}

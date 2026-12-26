@@ -224,6 +224,9 @@ func TestValueLines(t *testing.T) {
 		{"text", protocol.Value{ID: "fuel", Text: "80%"}, `{"value":{"id":"fuel","text":"80%"}}`},
 		{"cleared", protocol.Value{ID: "fuel"}, `{"value":{"id":"fuel","text":""}}`},
 		{"color", protocol.Value{ID: "fuel", Text: "5%", Color: "#ff3030"}, `{"value":{"id":"fuel","text":"5%","color":"#ff3030"}}`},
+		{"symbol", protocol.Value{ID: "gear", Text: "Down", Symbol: "gear-down"}, `{"value":{"id":"gear","text":"Down","symbol":"gear-down"}}`},
+		{"symbol of an empty text", protocol.Value{ID: "gear", Symbol: "gear-down"}, `{"value":{"id":"gear","text":"","symbol":"gear-down"}}`},
+		{"picture without its symbol", protocol.Value{ID: "fuel", Symbol: "fuel-low", Picture: "pictures/fuel.png"}, `{"value":{"id":"fuel","picture":"pictures/fuel.png"}}`},
 		{"picture", protocol.Value{ID: "fuel", Text: "80%", Picture: "pictures/fuel.png"}, `{"value":{"id":"fuel","picture":"pictures/fuel.png"}}`},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

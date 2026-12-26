@@ -64,7 +64,12 @@ limit when the plugin ends.
   gets its own color back.
 - `Color` is `#rrggbb`. `Picture` is the path of a PNG inside the plugin's folder;
   when Commander refuses it, the value stays as it was.
-- An empty `Text` clears a value. A value with a `Picture` is sent without text.
+- `Symbol` is the name of a white symbol for this value, without `.png`:
+  `gear-down` stands for `symbols/gear-down.png` in the plugin's folder. It goes
+  with `Text`, and a button without it shows its own icon again. A Commander that
+  doesn't know it shows only the text.
+- An empty `Text` clears a value. A value with a `Picture` is sent without text
+  and symbol.
 
 ### Log lines
 
