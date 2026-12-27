@@ -11,6 +11,7 @@ const (
 	MaxText     = 64
 	MaxWarning  = 200
 	MaxExamples = 20
+	MaxReason   = 200
 	MaxLogText  = 200
 	MaxLine     = 64 * 1024
 )
@@ -51,6 +52,11 @@ type Value struct {
 type Signal struct {
 	ID string `json:"id"`
 	On bool   `json:"on"`
+}
+
+type Failure struct {
+	ID     string `json:"id"`
+	Reason string `json:"reason,omitempty"`
 }
 
 type CommanderHello struct {

@@ -182,6 +182,16 @@ func (c *Conn) Send(values []Value, signals []Signal) error {
 	return c.write(&out)
 }
 
+func (c *Conn) Fail(f Failure) error {
+	if !ValidID(f.ID) {
+		return fmt.Errorf("%w: failed action %q", ErrBadID, cut(f.ID, MaxText))
+	}
+	f.Reason = cut(f.Reason, MaxReason)
+	var out lines
+	out.add("failed", f)
+	return c.write(&out)
+}
+
 func (c *Conn) Log(line string) (sent bool, err error) {
 	c.writeMu.Lock()
 	defer c.writeMu.Unlock()

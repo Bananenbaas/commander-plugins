@@ -32,7 +32,7 @@ other than `ErrBadLine`, and end then.
 
 ## Writing
 
-`SendHello`, `Send` and `Log` are safe for concurrent use.
+`SendHello`, `Send`, `Fail` and `Log` are safe for concurrent use.
 
 They can block while Commander does not read, and one blocked call holds up the
 others. Neither they nor `Next` can be canceled, so never wait for them without a
@@ -71,6 +71,16 @@ limit when the plugin ends.
 - An empty `Text` clears a value. A value with a `Picture` is sent without text
   and symbol.
 
+### Failed actions
+
+- `Fail` tells Commander that an action it sent didn't work, so that it can show
+  that on the button. Call it once for each press, as soon as you know, and within
+  10 seconds. Don't call it when the action worked.
+- `ID` is the id that came in `ActionCall`. For an id that isn't valid, `Fail`
+  returns `ErrBadID`.
+- `Reason` may stay empty. It only goes to Commander's log.
+- A Commander that doesn't know the message ignores it, with one line in its log.
+
 ### Log lines
 
 - `Log` returns `false` without an error for a line over the limit of 100 per
@@ -88,7 +98,7 @@ limit when the plugin ends.
 
 ## Limits
 
-Texts are cut at 64 characters, a warning and a log line at 200, and only the
+Texts are cut at 64 characters, a warning, a reason and a log line at 200, and only the
 first 20 examples of an entry are written. Commander
 then removes control characters and outer spaces. A byte that is not valid UTF-8
 arrives as `�`: send valid UTF-8.
