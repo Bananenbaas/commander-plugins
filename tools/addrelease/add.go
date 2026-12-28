@@ -48,18 +48,19 @@ func textFor(p list.Plugin, r list.Release) string {
 | File | `+"`%[4]s`"+` |
 | Size | %[5]d bytes |
 | SHA-256 | `+"`%[6]s`"+` |
-| Oldest Commander | %[7]s |
+| Works with | Commander %[7]s or newer |
 
-The file matches the checksum in the release.
+The ZIP file matches its checksum in the release's `+"`SHA256SUMS.txt`"+`. The
+workflow didn't look inside it.
 
 Before you merge:
 
-1. Look at the release and its file.
+1. Check that this is the release you expect, and look at what is in the ZIP file.
 2. In `+"`plugins.json`"+`, on the branch of this pull request, fill in `+"`changes`"+`:
    1 to 12 lines of plain English, each up to 240 characters.
 3. Wait for the tests. They start when you commit your lines, and fail as long
    as `+"`changes`"+` is empty.
 
-Merging approves this version: Commander then offers it as an update.
+Merging approves this version: Commander can then offer it as an update.
 `, p.ID, r.Version, p.Repo, r.Zip, r.Size, r.SHA256, r.MinCommander)
 }

@@ -82,4 +82,7 @@ jobs:
             commit --message "$title"
           gh auth setup-git
           git push origin "HEAD:refs/heads/$branch"
-          gh pr create --base main --head "$branch" --title "$title" --body-file new/pull-request.md
+          if ! gh pr create --base main --head "$branch" --title "$title" --body-file new/pull-request.md; then
+            git push origin --delete "$branch"
+            exit 1
+          fi

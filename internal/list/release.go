@@ -22,7 +22,7 @@ const (
 var (
 	zipName        = regexp.MustCompile(`\A[A-Za-z0-9][A-Za-z0-9_.-]*\.zip\z`)
 	checksum       = regexp.MustCompile(`\A[0-9a-f]{64}\z`)
-	markdownOrHTML = regexp.MustCompile("[`*<\\[\\]]|__|\\A(#|>|[-+] |[0-9]+[.)] )|&#?[A-Za-z0-9]+;")
+	markdownOrHTML = regexp.MustCompile("[`*<\\[\\]]|__|~~|(?:\\A|\\s)_\\S|\\A(#|>|[-+] |[0-9]+[.)] )|&#?[A-Za-z0-9]+;")
 )
 
 func (r Release) Check() error {

@@ -22,8 +22,8 @@ then switch it on in Commander's Settings.
 ## Updates through Commander
 
 Commander offers updates only for the plugins in the list above, and only for
-versions that we approved. You find them on the **Updates** page, in versions of
-Commander that show plugins there.
+versions that we approved. You find them on the **Updates** page. Older versions
+of Commander don't show plugins on that page.
 
 - **New plugins:** we look at a plugin before we add it to the list.
 - **New versions:** we approve every version separately. Commander installs
@@ -37,14 +37,27 @@ Commander that show plugins there.
 ### Approve a version
 
 For maintainers: publish the release in the plugin's own repo first. It needs
-the ZIP file, `plugin-release.json` and `SHA256SUMS.txt`.
+three files:
+
+- The ZIP file, with one folder that has the plugin's id as its name.
+- `plugin-release.json`, with `id`, `version` (the tag), `min_commander` (the
+  oldest version of Commander that works) and `zip` (the name of the ZIP file).
+  The same file is in the ZIP file, next to `plugin.toml`: Commander reads there
+  which version is installed.
+- `SHA256SUMS.txt`, with the checksums of the other two.
+
+Then add it to the list:
 
 1. On the **Actions** tab, open **Add a release** and select **Run workflow**.
 2. Enter the plugin's id and the tag of the release, and start the workflow. It
    checks the release and makes a pull request.
-3. Look at the release. Then, on the branch of the pull request, fill in
-   `changes` in `plugins.json`: 1 to 12 lines of plain English for users.
-4. Merge the pull request when its tests pass. That approves the version.
+3. Check that it is the release you expect, and look at what is in the ZIP file.
+4. On the branch of the pull request, fill in `changes` in `plugins.json`: 1 to
+   12 lines of plain English for users.
+5. Merge the pull request when its tests pass. That approves the version.
+
+If you close the pull request without merging it, delete its branch before you
+start the workflow for the same version again.
 
 ## Shared code
 

@@ -14,7 +14,7 @@ func goodRelease() Release {
 		Zip:          "star-citizen-1.1.0.zip",
 		Size:         12345678,
 		SHA256:       strings.Repeat("0a", 32),
-		Changes:      []string{"Buttons show the state of the landing gear.", "Settings > Logging and files opens faster."},
+		Changes:      []string{"Buttons show the state of the landing gear.", "Settings > Logging and files shows plugin_release."},
 	}
 }
 
@@ -84,6 +84,8 @@ func TestWrongReleaseIsRefused(t *testing.T) {
 		"a Markdown number":       {func(r *Release) { r.Changes = []string{"1. A new button."} }, "changes"},
 		"a Markdown heading":      {func(r *Release) { r.Changes = []string{"## New"} }, "changes"},
 		"bold":                    {func(r *Release) { r.Changes = []string{"A **new** button."} }, "changes"},
+		"italic":                  {func(r *Release) { r.Changes = []string{"A _new_ button."} }, "changes"},
+		"crossed out":             {func(r *Release) { r.Changes = []string{"The ~~old~~ button."} }, "changes"},
 		"code":                    {func(r *Release) { r.Changes = []string{"A new `button`."} }, "changes"},
 		"a link":                  {func(r *Release) { r.Changes = []string{"See [this](https://example.com)."} }, "changes"},
 	} {
