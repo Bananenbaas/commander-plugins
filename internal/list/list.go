@@ -35,7 +35,25 @@ func Parse(content []byte) ([]Plugin, error) {
 	if _, err := decoder.Token(); err != io.EOF {
 		return nil, errors.New("there is text after the list")
 	}
+	if err := requireNothingHidden(content, plugins); err != nil {
+		return nil, err
+	}
 	return plugins, nil
+}
+
+func requireNothingHidden(content []byte, plugins []Plugin) error {
+	again, err := Format(plugins)
+	if err != nil {
+		return err
+	}
+	var written, read bytes.Buffer
+	if err := errors.Join(json.Compact(&written, content), json.Compact(&read, again)); err != nil {
+		return err
+	}
+	if !bytes.Equal(written.Bytes(), read.Bytes()) {
+		return errors.New("a field is missing, empty, in another order, in the list twice or spelled with other capitals")
+	}
+	return nil
 }
 
 func Format(plugins []Plugin) ([]byte, error) {

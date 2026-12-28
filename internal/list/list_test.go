@@ -126,6 +126,28 @@ func TestUnknownFieldOrTextAfterTheListIsRefused(t *testing.T) {
 	}
 }
 
+func TestFieldThatHidesAnotherIsRefused(t *testing.T) {
+	good := `[ {"id": "a", "name": "A & é", "repo": "r",
+		"description": "d", "releases": [{"version": "v1.0.0", "min_commander": "v1.0.0", "date": "", "zip": "", "size": 1, "sha256": "aa", "changes": ["x"]}]} ]`
+	if _, err := Parse([]byte(good)); err != nil {
+		t.Fatal(err)
+	}
+	for name, content := range map[string]string{
+		"twice":               strings.Replace(good, `"repo": "r"`, `"repo": "r", "repo": "evil"`, 1),
+		"in capitals":         strings.Replace(good, `"repo": "r"`, `"repo": "r", "REPO": "evil"`, 1),
+		"only in capitals":    strings.Replace(good, `"repo"`, `"REPO"`, 1),
+		"twice in a release":  strings.Replace(good, `"sha256": "aa"`, `"sha256": "aa", "SHA256": "bb"`, 1),
+		"a list over another": strings.Replace(good, `} ]`, `, "Releases": [{"sha256": "bb"}]} ]`, 1),
+	} {
+		if content == good {
+			t.Fatalf("%s: nothing was changed", name)
+		}
+		if _, err := Parse([]byte(content)); err == nil {
+			t.Errorf("%s: it was taken", name)
+		}
+	}
+}
+
 func TestNewReleaseComesInTheRightPlace(t *testing.T) {
 	releases := []Release{older("v1.2.0"), older("v1.0.0")}
 	for version, want := range map[string]int{"v1.3.0": 0, "v1.1.0": 1, "v0.9.0": 2} {

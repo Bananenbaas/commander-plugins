@@ -51,10 +51,15 @@ Then add it to the list:
 1. On the **Actions** tab, open **Add a release** and select **Run workflow**.
 2. Enter the plugin's id and the tag of the release, and start the workflow. It
    checks the release and makes a pull request.
-3. Check that it is the release you expect, and look at what is in the ZIP file.
-4. On the branch of the pull request, fill in `changes` in `plugins.json`: 1 to
+3. Check that `github-actions` made the pull request and that it only adds the
+   release you expect to `plugins.json`. Go by the changed lines, not by the
+   description: anyone can open a pull request that looks the same.
+4. Download the ZIP file and look at what is in it. Its SHA-256, which
+   `Get-FileHash` shows in PowerShell, has to be the `sha256` in the changed
+   lines. If it isn't, don't merge: the file was replaced.
+5. On the branch of the pull request, fill in `changes` in `plugins.json`: 1 to
    12 lines of plain English for users.
-5. Merge the pull request when its tests pass. That approves the version.
+6. Merge the pull request when its tests pass. That approves the version.
 
 If you close the pull request without merging it, delete its branch before you
 start the workflow for the same version again.

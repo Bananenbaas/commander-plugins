@@ -55,10 +55,13 @@ workflow didn't look inside it.
 
 Before you merge:
 
-1. Check that this is the release you expect, and look at what is in the ZIP file.
-2. In `+"`plugins.json`"+`, on the branch of this pull request, fill in `+"`changes`"+`:
+1. Check that this is the release you expect.
+2. Download the ZIP file and look at what is in it. Its SHA-256, which
+   `+"`Get-FileHash`"+` shows in PowerShell, has to be the `+"`sha256`"+` in the changed
+   lines of `+"`plugins.json`"+`. If it isn't, don't merge.
+3. In `+"`plugins.json`"+`, on the branch of this pull request, fill in `+"`changes`"+`:
    1 to 12 lines of plain English, each up to 240 characters.
-3. Wait for the tests. They start when you commit your lines, and fail as long
+4. Wait for the tests. They start when you commit your lines, and fail as long
    as `+"`changes`"+` is empty.
 
 Merging approves this version: Commander can then offer it as an update.
