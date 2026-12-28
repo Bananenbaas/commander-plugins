@@ -19,6 +19,33 @@ The same list, for programs to read, is in [`plugins.json`](plugins.json);
 Put the plugin's folder in `plugins\` of Commander's configuration folder,
 then switch it on in Commander's Settings.
 
+## Updates through Commander
+
+Commander offers updates only for the plugins in the list above, and only for
+versions that we approved. You find them on the **Updates** page, in versions of
+Commander that show plugins there.
+
+- **New plugins:** we look at a plugin before we add it to the list.
+- **New versions:** we approve every version separately. Commander installs
+  only the exact ZIP file that we approved. It checks this with the file's
+  checksum in `plugins.json`.
+- **Plugins that aren't in the list:** they work in Commander, but don't get
+  updates through it.
+- **Plugins that we remove from the list:** they get no more updates through
+  Commander.
+
+### Approve a version
+
+For maintainers: publish the release in the plugin's own repo first. It needs
+the ZIP file, `plugin-release.json` and `SHA256SUMS.txt`.
+
+1. On the **Actions** tab, open **Add a release** and select **Run workflow**.
+2. Enter the plugin's id and the tag of the release, and start the workflow. It
+   checks the release and makes a pull request.
+3. Look at the release. Then, on the branch of the pull request, fill in
+   `changes` in `plugins.json`: 1 to 12 lines of plain English for users.
+4. Merge the pull request when its tests pass. That approves the version.
+
 ## Shared code
 
 `protocol/` is a Go package for Commander's plugin protocol, for

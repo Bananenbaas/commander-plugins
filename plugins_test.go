@@ -1,41 +1,28 @@
 package plugins_test
 
 import (
-	"bytes"
-	"encoding/json"
-	"io"
 	"os"
 	"regexp"
 	"strings"
 	"testing"
-)
 
-type plugin struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Repo        string `json:"repo"`
-	Description string `json:"description"`
-}
+	"github.com/Bananenbaas/commander-plugins/internal/list"
+)
 
 var (
 	folderName = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 	repoPage   = regexp.MustCompile(`^https://github\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]+$`)
 )
 
-func readPlugins(t *testing.T) []plugin {
+func readPlugins(t *testing.T) []list.Plugin {
 	t.Helper()
 	content, err := os.ReadFile("plugins.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	decoder := json.NewDecoder(bytes.NewReader(content))
-	decoder.DisallowUnknownFields()
-	var plugins []plugin
-	if err := decoder.Decode(&plugins); err != nil {
+	plugins, err := list.Parse(content)
+	if err != nil {
 		t.Fatal(err)
-	}
-	if _, err := decoder.Token(); err != io.EOF {
-		t.Fatalf("text after the list: %v", err)
 	}
 	if len(plugins) == 0 {
 		t.Fatal("no plugins")
@@ -59,6 +46,14 @@ func TestEveryPluginIsComplete(t *testing.T) {
 		}
 		if strings.TrimSpace(p.Name) == "" || strings.TrimSpace(p.Description) == "" {
 			t.Errorf("%s: name or description is empty", p.ID)
+		}
+	}
+}
+
+func TestReleasesOfEveryPluginAreInOrder(t *testing.T) {
+	for _, p := range readPlugins(t) {
+		if err := list.CheckReleases(p.Releases); err != nil {
+			t.Errorf("%s: %v", p.ID, err)
 		}
 	}
 }
