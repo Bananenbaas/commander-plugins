@@ -3,6 +3,26 @@
     "id": "star-citizen",
     "name": "SC Link for Star Citizen (unofficial)",
     "repo": "https://github.com/Bananenbaas/commander-plugin-star-citizen",
-    "description": "Live game state and game actions from Star Citizen's telemetry service."
+    "description": "Live game state and game actions from Star Citizen's telemetry service.",
+    "releases": [
+      {
+        "version": "v0.1.0-beta.1",
+        "min_commander": "v0.3.0-beta.3",
+        "date": "2026-12-29",
+        "zip": "star-citizen-0.1.0-beta.1.zip",
+        "size": 9129396,
+        "sha256": "e7e0463baaee107656c788c13fa8e96c57b2a27735e8afee11dd34e2087c8982",
+        "changes": [
+          "This is the first test version of SC Link, an unofficial plugin that connects Commander to Star Citizen on the same PC.",
+          "DisplayPad buttons can show live values from the game, such as shields, hull, fuel and speed.",
+          "KB7 and DisplayPad buttons can control the game, such as the landing gear and ship lights.",
+          "Status lights on the KB7 can follow the game, for example when the landing gear is down.",
+          "Many icons change with the value: the landing gear icon shows whether the gear is up or down. This needs a version of Commander newer than 0.3.0-beta.3.",
+          "Before you start, set Game Telemetry to Yes in the game, at the end of Options > Comms, FOIP, VR & Head Tracking. For buttons that control the game, also set Game Telemetry Actions to Yes.",
+          "You set up the buttons and lights yourself or copy the ready-made ones. README.txt in the plugin's folder says how.",
+          "Most values and actions haven't been tested in the game yet, so some may be wrong or not work."
+        ]
+      }
+    ]
   }
 ]
