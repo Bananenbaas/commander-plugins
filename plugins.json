@@ -3,6 +3,17 @@
     "id": "star-citizen",
     "name": "SC Link for Star Citizen (unofficial)",
     "repo": "https://github.com/Bananenbaas/commander-plugin-star-citizen",
-    "description": "Live game state and game actions from Star Citizen's telemetry service."
+    "description": "Live game state and game actions from Star Citizen's telemetry service.",
+    "releases": [
+      {
+        "version": "v0.1.0-beta.1",
+        "min_commander": "v0.3.0-beta.3",
+        "date": "2026-12-29",
+        "zip": "star-citizen-0.1.0-beta.1.zip",
+        "size": 9129396,
+        "sha256": "e7e0463baaee107656c788c13fa8e96c57b2a27735e8afee11dd34e2087c8982",
+        "changes": []
+      }
+    ]
   }
 ]
